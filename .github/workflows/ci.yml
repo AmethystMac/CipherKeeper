@@ -17,22 +17,26 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Windows (MSVC, Debug)
+          - name: Windows (MSVC, Debug, GUI)
             os: windows-latest
-            preset: debug
+            preset: gui-debug
             extra-args: ""
-          - name: Linux (GCC, ASan + UBSan, clang-tidy)
+          - name: Linux (GCC, ASan + UBSan, clang-tidy, GUI)
             os: ubuntu-24.04
-            preset: asan
+            preset: gui-asan
             extra-args: -DCK_CLANG_TIDY=ON
     env:
       VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}/vcpkg-cache
     steps:
       - uses: actions/checkout@v4
 
+      # The X11, OpenGL and EGL headers are what vcpkg's Qt needs from the system on Linux.
       - name: Install Linux tools
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ninja-build clang-format clang-tidy autoconf autoconf-archive automake libtool
+        run: >
+          sudo apt-get update && sudo apt-get install -y ninja-build clang-format clang-tidy autoconf autoconf-archive
+          automake libtool '^libxcb.*-dev' libx11-xcb-dev libglu1-mesa-dev libxrender-dev libxi-dev libxkbcommon-dev
+          libxkbcommon-x11-dev libegl1-mesa-dev
 
       - name: Check formatting
         if: runner.os == 'Linux'
@@ -42,19 +46,32 @@ jobs:
         if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@v1
 
+      # vcpkg names each cached package by a hash of everything that went into it (port, features, compiler...), so
+      # a cache from an older run is always safe to restore: anything that changed is rebuilt. The key ends in the
+      # run id so a cache with new packages can always be saved under a fresh name; restore-keys pick the newest one.
       - name: Restore vcpkg binary cache
-        uses: actions/cache@v4
+        id: vcpkg-restore
+        uses: actions/cache/restore@v4
         with:
           path: vcpkg-cache
-          key: vcpkg-${{ runner.os }}-${{ hashFiles('vcpkg.json') }}
-          restore-keys: vcpkg-${{ runner.os }}-
+          key: vcpkg-${{ runner.os }}-${{ matrix.preset }}-${{ hashFiles('vcpkg.json') }}-${{ github.run_id }}
+          restore-keys: |
+            vcpkg-${{ runner.os }}-${{ matrix.preset }}-${{ hashFiles('vcpkg.json') }}-
+            vcpkg-${{ runner.os }}-${{ matrix.preset }}-
+            vcpkg-${{ runner.os }}-
+
+      - name: List restored vcpkg packages
+        shell: bash
+        run: |
+          mkdir -p vcpkg-cache
+          find vcpkg-cache -name '*.zip' | sort > "$RUNNER_TEMP/vcpkg-before.txt"
+          echo "Restored $(wc -l < "$RUNNER_TEMP/vcpkg-before.txt") cached package(s)"
 
       - name: Fetch vcpkg at the manifest baseline
         shell: bash
         run: |
           VCPKG_ROOT="$GITHUB_WORKSPACE/vcpkg"
           echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
-          mkdir -p "$VCPKG_DEFAULT_BINARY_CACHE"
           baseline=$(jq -r '."builtin-baseline"' vcpkg.json)
           git init -q "$VCPKG_ROOT"
           git -C "$VCPKG_ROOT" fetch -q --depth 1 https://github.com/microsoft/vcpkg.git "$baseline"
@@ -68,8 +85,46 @@ jobs:
         if: runner.os == 'Linux'
         run: ./vcpkg/bootstrap-vcpkg.sh -disableMetrics
 
+      # vcpkg builds or restores every dependency (Qt included) during this step.
       - name: Configure
+        id: configure
         run: cmake --preset ${{ matrix.preset }} ${{ matrix.extra-args }}
+
+      # Runs even if Configure failed, so packages that did finish building (Qt can take an hour) are kept. Packages
+      # this build didn't use (older compilers, older ports) are deleted so the cache doesn't grow forever.
+      - name: Drop unused packages from the vcpkg cache
+        id: vcpkg-prune
+        if: ${{ !cancelled() && steps.configure.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          status="build/${{ matrix.preset }}/vcpkg_installed/vcpkg/status"
+          if [ ! -f "$status" ]; then
+            echo "No vcpkg status file; nothing to save."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sed -n 's/^Abi: //p' "$status" | tr -d '\r' | sort -u > "$RUNNER_TEMP/vcpkg-used.txt"
+          find vcpkg-cache -name '*.zip' | while read -r zip; do
+            if ! grep -qxF "$(basename "$zip" .zip)" "$RUNNER_TEMP/vcpkg-used.txt"; then
+              echo "Dropping unused $(basename "$zip")"
+              rm -f "$zip"
+            fi
+          done
+          find vcpkg-cache -name '*.zip' | sort > "$RUNNER_TEMP/vcpkg-after.txt"
+          if cmp -s "$RUNNER_TEMP/vcpkg-before.txt" "$RUNNER_TEMP/vcpkg-after.txt"; then
+            echo "vcpkg cache unchanged; not saving."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "vcpkg cache now holds $(wc -l < "$RUNNER_TEMP/vcpkg-after.txt") package(s); saving."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Save vcpkg binary cache
+        if: ${{ !cancelled() && steps.vcpkg-prune.outputs.changed == 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: vcpkg-cache
+          key: ${{ steps.vcpkg-restore.outputs.cache-primary-key }}
 
       - name: Build
         run: cmake --build --preset ${{ matrix.preset }}

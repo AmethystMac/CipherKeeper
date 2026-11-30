@@ -6,3 +6,8 @@ qt_add_executable(cipherkeeper_gui WIN32
 )
 set_target_properties(cipherkeeper_gui PROPERTIES OUTPUT_NAME CipherKeeper)
 target_link_libraries(cipherkeeper_gui PRIVATE cipherkeeper::core Qt6::Widgets ck_options)
+
+# Qt's AUTOMOC writes mocs_compilation.cpp into the build tree. It's generated code, so keep clang-tidy off it.
+set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/cipherkeeper_gui_autogen/mocs_compilation.cpp"
+    PROPERTIES SKIP_LINTING ON
+)

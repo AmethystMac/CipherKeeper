@@ -51,13 +51,23 @@
         "VCPKG_MANIFEST_FEATURES": "tests;gui",
         "CK_BUILD_GUI": "ON"
       }
+    },
+    {
+      "name": "gui-asan",
+      "displayName": "Sanitizers (like asan) with the Qt 6 GUI (first build compiles Qt, which takes a long time)",
+      "inherits": "asan",
+      "cacheVariables": {
+        "VCPKG_MANIFEST_FEATURES": "tests;gui",
+        "CK_BUILD_GUI": "ON"
+      }
     }
   ],
   "buildPresets": [
     { "name": "debug", "configurePreset": "debug" },
     { "name": "release", "configurePreset": "release" },
     { "name": "asan", "configurePreset": "asan" },
-    { "name": "gui-debug", "configurePreset": "gui-debug" }
+    { "name": "gui-debug", "configurePreset": "gui-debug" },
+    { "name": "gui-asan", "configurePreset": "gui-asan" }
   ],
   "testPresets": [
     {
@@ -68,6 +78,7 @@
     { "name": "debug", "inherits": "base", "configurePreset": "debug" },
     { "name": "release", "inherits": "base", "configurePreset": "release" },
     { "name": "asan", "inherits": "base", "configurePreset": "asan" },
-    { "name": "gui-debug", "inherits": "base", "configurePreset": "gui-debug" }
+    { "name": "gui-debug", "inherits": "base", "configurePreset": "gui-debug" },
+    { "name": "gui-asan", "inherits": "base", "configurePreset": "gui-asan" }
   ]
 }

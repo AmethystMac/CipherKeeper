@@ -17,7 +17,32 @@
     "gui": {
       "description": "Qt 6 desktop app",
       "dependencies": [
-        "qtbase"
+        {
+          "name": "qtbase",
+          "default-features": false,
+          "features": [
+            "widgets",
+            "png",
+            "freetype",
+            "harfbuzz",
+            {
+              "name": "fontconfig",
+              "platform": "linux"
+            },
+            {
+              "name": "xcb",
+              "platform": "linux"
+            },
+            {
+              "name": "xcb-xlib",
+              "platform": "linux"
+            },
+            {
+              "name": "dbus",
+              "platform": "linux"
+            }
+          ]
+        }
       ]
     }
   }

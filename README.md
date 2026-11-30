@@ -79,7 +79,7 @@ sudo apt install build-essential cmake ninja-build git curl zip unzip tar pkg-co
 sudo apt install clang-format clang-tidy
 ```
 
-3. Optional, only for the `gui-debug` preset (Qt needs the X11 and OpenGL headers):
+3. Optional, only for the `gui-debug` and `gui-asan` presets (Qt needs the X11 and OpenGL headers):
 
 ```bash
 sudo apt install '^libxcb.*-dev' libx11-xcb-dev libglu1-mesa-dev libxrender-dev libxi-dev libxkbcommon-dev libxkbcommon-x11-dev libegl1-mesa-dev python3
@@ -153,6 +153,7 @@ also open the folder directly and pick up the presets.
 | `debug` / `release` | Core library, `ck` CLI and tests |
 | `asan` | Debug with AddressSanitizer (plus UBSan on GCC/Clang) |
 | `gui-debug` | Also the Qt 6 desktop app. The first configure compiles Qt through vcpkg, which takes a long time. |
+| `gui-asan` | `asan` plus the Qt 6 desktop app (what the Linux CI job builds). |
 
 Add `-DCK_CLANG_TIDY=ON` to the configure step to run clang-tidy. Formatting follows `.clang-format`.
 
