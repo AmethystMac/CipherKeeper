@@ -5,8 +5,8 @@
 Keep a password on this device alone, or sync it end-to-end encrypted across all of yours. Either way, nobody
 else can read it, not even the server.
 
-> Early development (Phase 1 in progress). The `ck` command-line tool works on a local vault, and the desktop app
-> is still a placeholder. Don't store real passwords in it.
+> Early development (Phase 2 in progress). The `ck` command-line tool works on a local vault. The desktop app can
+> create and unlock a vault, but can't show or edit items yet. Don't store real passwords in it.
 
 The 2023 Crypto++ prototype is kept in git history under the `legacy-prototype` tag.
 
@@ -230,6 +230,19 @@ folder: `%LOCALAPPDATA%\CipherKeeper` on Windows, `~/Library/Application Support
 
 **Exit codes:** `0` success, `1` the command failed (no such item, cancelled input, vault error), `2` bad command
 line, `3` wrong master password three times.
+
+## Using the desktop app
+
+Build with the `gui-debug` preset and run `build/gui-debug/gui/CipherKeeper` (`CipherKeeper.exe` on Windows).
+
+- **It opens the same vault as `ck`**: `$CK_VAULT`, else `vault.ckvault` in your user data folder (see above).
+  **Choose file…** picks another vault file, existing or new.
+- **No vault yet:** type a master password twice and press **Create vault**. Missing folders are created.
+- **A vault exists:** type the master password and press **Unlock** or Enter. A wrong password shows an error and
+  you can try again. Unlocking takes about a second while the key is derived.
+- **Lock** closes the vault and forgets its keys. Showing and editing items comes next.
+- The password boxes are emptied after every try, right or wrong, and what you typed is moved into locked memory
+  straight away. A vault created in the app opens with `ck`, and the other way round.
 
 ## Layout
 

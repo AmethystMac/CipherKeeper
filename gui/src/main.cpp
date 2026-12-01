@@ -1,25 +1,31 @@
+#include "main_window.hpp"
+
 #include <cipherkeeper/core.hpp>
+#include <cipherkeeper/storage/vault.hpp>
 
 #include <QApplication>
-#include <QLabel>
+#include <QMessageBox>
 #include <QString>
 
 #include <cstdlib>
+#include <exception>
 
 int main(int argc, char* argv[]) {
     const QApplication app(argc, argv);
+    QApplication::setApplicationName(QStringLiteral("CipherKeeper"));
 
-    if (!ck::initialize()) {
+    try {
+        if (!ck::initialize()) {
+            QMessageBox::critical(nullptr, QStringLiteral("CipherKeeper"),
+                                  QStringLiteral("CipherKeeper couldn't start: libsodium failed to initialize."));
+            return EXIT_FAILURE;
+        }
+        ck::gui::MainWindow window(ck::default_vault_path());
+        window.show();
+        return QApplication::exec();
+    } catch (const std::exception&) {
+        QMessageBox::critical(nullptr, QStringLiteral("CipherKeeper"),
+                              QStringLiteral("CipherKeeper stopped because of an unexpected error."));
         return EXIT_FAILURE;
     }
-
-    const std::string_view version = ck::version();
-    QLabel label(QStringLiteral("CipherKeeper %1\nThe vault UI arrives in Phase 2.")
-                     .arg(QString::fromUtf8(version.data(), static_cast<qsizetype>(version.size()))));
-    label.setWindowTitle(QStringLiteral("CipherKeeper"));
-    label.setAlignment(Qt::AlignCenter);
-    label.resize(420, 180);
-    label.show();
-
-    return QApplication::exec();
 }

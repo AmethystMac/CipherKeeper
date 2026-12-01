@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <span>
 #include <string_view>
+#include <utility>
 
 namespace ck {
 
@@ -18,6 +19,11 @@ class SecureString {
   public:
     SecureString() noexcept = default;
     explicit SecureString(std::string_view text) : buffer_(SecureBuffer::copy_of(std::as_bytes(std::span(text)))) {}
+
+    // Converts UTF-16 text (what Qt widgets hold) straight into UTF-8 in secure memory, with no plain std::string in
+    // between. A lone surrogate becomes U+FFFD, as with WideCharToMultiByte (the CLI on Windows) and QString::toUtf8,
+    // so the same keystrokes give the same bytes in every front end.
+    [[nodiscard]] static SecureString from_utf16(std::u16string_view text);
 
     [[nodiscard]] std::string_view view() const noexcept {
         return {reinterpret_cast<const char*>(buffer_.data()), buffer_.size()};
@@ -33,6 +39,8 @@ class SecureString {
     friend bool operator==(const SecureString& a, const SecureString& b) noexcept;
 
   private:
+    explicit SecureString(SecureBuffer buffer) noexcept : buffer_(std::move(buffer)) {}
+
     SecureBuffer buffer_;
 };
 

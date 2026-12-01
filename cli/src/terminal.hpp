@@ -2,7 +2,6 @@
 
 #include "cli.hpp"
 
-#include <filesystem>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -26,10 +25,5 @@ class TerminalConsole final : public Console {
 
 // The command-line arguments after the program name, as UTF-8 (on Windows, decoded from the wide command line).
 [[nodiscard]] std::vector<std::string> utf8_arguments(int argc, char** argv);
-
-// $CK_VAULT if set, otherwise vault.ckvault in the per-user, non-roaming data directory:
-// %LOCALAPPDATA%\CipherKeeper on Windows, ~/Library/Application Support/CipherKeeper on macOS,
-// $XDG_DATA_HOME/cipherkeeper (default ~/.local/share/cipherkeeper) elsewhere.
-[[nodiscard]] std::filesystem::path default_vault_path();
 
 } // namespace ck::cli

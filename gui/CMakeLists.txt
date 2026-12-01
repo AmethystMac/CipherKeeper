@@ -3,6 +3,11 @@ qt_standard_project_setup()
 
 qt_add_executable(cipherkeeper_gui WIN32
     src/main.cpp
+    src/main_window.cpp
+    src/main_window.hpp
+    src/qt_util.hpp
+    src/unlock_screen.cpp
+    src/unlock_screen.hpp
 )
 set_target_properties(cipherkeeper_gui PROPERTIES OUTPUT_NAME CipherKeeper)
 target_link_libraries(cipherkeeper_gui PRIVATE cipherkeeper::core Qt6::Widgets ck_options)

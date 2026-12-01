@@ -4,7 +4,6 @@
 
 #include <cstddef>
 #include <cstdio>
-#include <cstdlib>
 #include <memory>
 #include <span>
 #include <stdexcept>
@@ -175,20 +174,6 @@ std::optional<SecureString> read_console_line(HANDLE input) {
     return SecureString(as_text(utf8, utf8.size()));
 }
 
-std::optional<std::filesystem::path> env_path(const wchar_t* name) {
-    const DWORD size = GetEnvironmentVariableW(name, nullptr, 0);
-    if (size <= 1) {
-        return std::nullopt;
-    }
-    std::wstring value(size, L'\0');
-    const DWORD written = GetEnvironmentVariableW(name, value.data(), size);
-    if (written == 0 || written >= size) {
-        return std::nullopt;
-    }
-    value.resize(written);
-    return std::filesystem::path(value);
-}
-
 #else
 
 class EchoOff {
@@ -216,15 +201,6 @@ class EchoOff {
     termios saved_{};
     bool active_ = false;
 };
-
-std::optional<std::filesystem::path> env_path(const char* name) {
-    // Read once at startup, before any other thread exists.
-    const char* value = std::getenv(name); // NOLINT(concurrency-mt-unsafe)
-    if (value == nullptr || *value == '\0') {
-        return std::nullopt;
-    }
-    return std::filesystem::path(value);
-}
 
 #endif
 
@@ -309,35 +285,6 @@ std::vector<std::string> utf8_arguments(int argc, char** argv) {
     const std::span<char*> all(argv, static_cast<std::size_t>(argc));
     return {all.begin() + 1, all.end()};
 #endif
-}
-
-std::filesystem::path default_vault_path() {
-    const std::string_view file = "vault.ckvault";
-#ifdef _WIN32
-    if (auto custom = env_path(L"CK_VAULT")) {
-        return *custom;
-    }
-    if (auto local = env_path(L"LOCALAPPDATA")) {
-        return *local / "CipherKeeper" / file;
-    }
-#else
-    if (auto custom = env_path("CK_VAULT")) {
-        return *custom;
-    }
-#ifdef __APPLE__
-    if (auto home = env_path("HOME")) {
-        return *home / "Library" / "Application Support" / "CipherKeeper" / file;
-    }
-#else
-    if (auto data = env_path("XDG_DATA_HOME")) {
-        return *data / "cipherkeeper" / file;
-    }
-    if (auto home = env_path("HOME")) {
-        return *home / ".local" / "share" / "cipherkeeper" / file;
-    }
-#endif
-#endif
-    return {file};
 }
 
 } // namespace ck::cli

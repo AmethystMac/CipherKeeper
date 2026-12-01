@@ -4,10 +4,23 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
 #include <utility>
+
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <cstdlib>
+#endif
 
 // Vault file format v1
 // --------------------
@@ -416,6 +429,65 @@ void Vault::change_master_password(const SecureBuffer& new_password, const crypt
 
 crypto::KdfParams Vault::kdf_params() const {
     return impl().kdf;
+}
+
+namespace {
+
+// The value of an environment variable as a path, or std::nullopt if it's unset or empty.
+#ifdef _WIN32
+std::optional<std::filesystem::path> env_path(const wchar_t* name) {
+    const DWORD size = GetEnvironmentVariableW(name, nullptr, 0);
+    if (size <= 1) {
+        return std::nullopt;
+    }
+    std::wstring value(size, L'\0');
+    const DWORD written = GetEnvironmentVariableW(name, value.data(), size);
+    if (written == 0 || written >= size) {
+        return std::nullopt;
+    }
+    value.resize(written);
+    return std::filesystem::path(value);
+}
+#else
+std::optional<std::filesystem::path> env_path(const char* name) {
+    // Read at startup, before any other thread exists (see the header).
+    const char* value = std::getenv(name); // NOLINT(concurrency-mt-unsafe)
+    if (value == nullptr || *value == '\0') {
+        return std::nullopt;
+    }
+    return std::filesystem::path(value);
+}
+#endif
+
+} // namespace
+
+std::filesystem::path default_vault_path() {
+    const std::string_view file = "vault.ckvault";
+#ifdef _WIN32
+    if (auto custom = env_path(L"CK_VAULT")) {
+        return *custom;
+    }
+    if (auto local = env_path(L"LOCALAPPDATA")) {
+        return *local / "CipherKeeper" / file;
+    }
+#else
+    if (auto custom = env_path("CK_VAULT")) {
+        return *custom;
+    }
+#ifdef __APPLE__
+    if (auto home = env_path("HOME")) {
+        return *home / "Library" / "Application Support" / "CipherKeeper" / file;
+    }
+#else
+    if (auto data = env_path("XDG_DATA_HOME")) {
+        return *data / "cipherkeeper" / file;
+    }
+    if (auto home = env_path("HOME")) {
+        return *home / ".local" / "share" / "cipherkeeper" / file;
+    }
+#endif
+#endif
+    return {file};
 }
 
 } // namespace ck

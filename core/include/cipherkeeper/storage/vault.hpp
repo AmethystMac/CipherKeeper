@@ -105,4 +105,12 @@ class Vault {
     std::unique_ptr<Impl> impl_;
 };
 
+// Where a front end looks for the vault when the user names none: $CK_VAULT if set, otherwise vault.ckvault in the
+// per-user, non-roaming data directory: %LOCALAPPDATA%\CipherKeeper on Windows,
+// ~/Library/Application Support/CipherKeeper on macOS, $XDG_DATA_HOME/cipherkeeper (default
+// ~/.local/share/cipherkeeper) elsewhere. Just vault.ckvault (relative) if none of those variables is set.
+//
+// Reads environment variables, so call it at startup, before other threads exist.
+[[nodiscard]] std::filesystem::path default_vault_path();
+
 } // namespace ck

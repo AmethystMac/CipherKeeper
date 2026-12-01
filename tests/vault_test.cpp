@@ -7,6 +7,7 @@
 #include <catch2/matchers/catch_matchers_predicate.hpp>
 
 #include <cstddef>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -14,7 +15,18 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
+
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 using ck::ItemId;
 using ck::SecureBuffer;
@@ -425,3 +437,91 @@ TEST_CASE("using a moved-from vault throws") {
     CHECK_THROWS_AS(vault.list_items(), std::logic_error);
     CHECK(moved.list_items().empty());
 }
+
+// Default vault location
+
+namespace {
+
+// Sets (or, with std::nullopt, removes) one environment variable for the length of a test, then puts it back.
+// Tests run on one thread, so changing the environment here is safe.
+class ScopedEnv {
+  public:
+    ScopedEnv(std::string name, const std::optional<std::string>& value) : name_(std::move(name)) {
+        if (const char* old = std::getenv(name_.c_str())) { // NOLINT(concurrency-mt-unsafe)
+            old_ = old;
+        }
+        set(value);
+    }
+    ScopedEnv(const ScopedEnv&) = delete;
+    ScopedEnv& operator=(const ScopedEnv&) = delete;
+    ScopedEnv(ScopedEnv&&) = delete;
+    ScopedEnv& operator=(ScopedEnv&&) = delete;
+    ~ScopedEnv() { set(old_); }
+
+  private:
+    void set(const std::optional<std::string>& value) const {
+#ifdef _WIN32
+        // The code under test reads with GetEnvironmentVariableW, so change the process environment directly.
+        (void)SetEnvironmentVariableA(name_.c_str(), value ? value->c_str() : nullptr);
+#else
+        if (value) {
+            (void)setenv(name_.c_str(), value->c_str(), 1); // NOLINT(concurrency-mt-unsafe)
+        } else {
+            (void)unsetenv(name_.c_str()); // NOLINT(concurrency-mt-unsafe)
+        }
+#endif
+    }
+
+    std::string name_;
+    std::optional<std::string> old_;
+};
+
+} // namespace
+
+TEST_CASE("CK_VAULT overrides the default vault path") {
+    const ScopedEnv vault("CK_VAULT", "/custom/place/my.ckvault");
+    CHECK(ck::default_vault_path() == std::filesystem::path("/custom/place/my.ckvault"));
+}
+
+TEST_CASE("an empty CK_VAULT counts as unset") {
+    const ScopedEnv vault("CK_VAULT", "");
+    const std::filesystem::path path = ck::default_vault_path();
+    CHECK(path.filename() == "vault.ckvault");
+    CHECK(path != std::filesystem::path());
+}
+
+#ifdef _WIN32
+TEST_CASE("on Windows the default vault is in LOCALAPPDATA") {
+    const ScopedEnv vault("CK_VAULT", std::nullopt);
+    const ScopedEnv local("LOCALAPPDATA", "C:\\Users\\test\\AppData\\Local");
+    CHECK(ck::default_vault_path() ==
+          std::filesystem::path("C:\\Users\\test\\AppData\\Local") / "CipherKeeper" / "vault.ckvault");
+}
+#elif defined(__APPLE__)
+TEST_CASE("on macOS the default vault is in Application Support") {
+    const ScopedEnv vault("CK_VAULT", std::nullopt);
+    const ScopedEnv home("HOME", "/Users/test");
+    CHECK(ck::default_vault_path() == "/Users/test/Library/Application Support/CipherKeeper/vault.ckvault");
+}
+#else
+TEST_CASE("on Linux the default vault is in XDG_DATA_HOME") {
+    const ScopedEnv vault("CK_VAULT", std::nullopt);
+    const ScopedEnv data("XDG_DATA_HOME", "/home/test/data");
+    const ScopedEnv home("HOME", "/home/test");
+    CHECK(ck::default_vault_path() == "/home/test/data/cipherkeeper/vault.ckvault");
+}
+
+TEST_CASE("on Linux without XDG_DATA_HOME the default vault is in ~/.local/share") {
+    const ScopedEnv vault("CK_VAULT", std::nullopt);
+    const ScopedEnv data("XDG_DATA_HOME", std::nullopt);
+    const ScopedEnv home("HOME", "/home/test");
+    CHECK(ck::default_vault_path() == "/home/test/.local/share/cipherkeeper/vault.ckvault");
+}
+
+TEST_CASE("with no usable variable the default vault is relative") {
+    const ScopedEnv vault("CK_VAULT", std::nullopt);
+    const ScopedEnv data("XDG_DATA_HOME", std::nullopt);
+    const ScopedEnv home("HOME", std::nullopt);
+    CHECK(ck::default_vault_path() == "vault.ckvault");
+}
+#endif
