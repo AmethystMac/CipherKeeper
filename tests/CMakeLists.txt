@@ -6,11 +6,13 @@ add_executable(cipherkeeper_tests
     core_test.cpp
     crypto_test.cpp
     item_id_test.cpp
+    item_index_test.cpp
     item_test.cpp
     password_generator_test.cpp
     secure_buffer_test.cpp
     secure_string_test.cpp
     sodium_listener.cpp
+    title_match_test.cpp
     vault_test.cpp
 )
 # core/src holds private headers the tests need: crypto/crypto_internal.hpp for known-answer tests, and

@@ -2,6 +2,10 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets)
 qt_standard_project_setup()
 
 qt_add_executable(cipherkeeper_gui WIN32
+    src/item_list_model.cpp
+    src/item_list_model.hpp
+    src/item_list_screen.cpp
+    src/item_list_screen.hpp
     src/main.cpp
     src/main_window.cpp
     src/main_window.hpp

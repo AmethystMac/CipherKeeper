@@ -16,6 +16,8 @@ add_library(cipherkeeper_core
     src/model/item.cpp
     src/model/item_codec.cpp
     src/model/item_id.cpp
+    src/model/title_match.cpp
+    src/storage/item_index.cpp
     src/storage/sqlite.cpp
     src/storage/vault.cpp
 )
