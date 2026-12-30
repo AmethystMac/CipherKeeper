@@ -3,7 +3,6 @@
 add_library(cipherkeeper_cli_lib STATIC
     src/cli.cpp
     src/commands.cpp
-    src/item_fields.cpp
 )
 target_include_directories(cipherkeeper_cli_lib PUBLIC src)
 target_link_libraries(cipherkeeper_cli_lib PUBLIC cipherkeeper::core PRIVATE ck_options)

@@ -6,8 +6,7 @@ Keep a password on this device alone, or sync it end-to-end encrypted across all
 else can read it, not even the server.
 
 > Early development (Phase 2 in progress). The `ck` command-line tool works on a local vault. The desktop app can
-> create and unlock a vault and list and search its items, but can't open or edit them yet. Don't store real
-> passwords in it.
+> create and unlock a vault, and list, search, add, edit and delete its items. Don't store real passwords in it.
 
 ## How your passwords are protected
 
@@ -245,8 +244,14 @@ Build with the `gui-debug` preset and run `build/gui-debug/gui/CipherKeeper` (`C
 - **Your items** are listed by title and type, A to Z. Type in the search box to narrow the list: it matches any part
   of a title and ignores upper and lower case for A–Z, like `ck list`. Items that are damaged or come from a newer
   version are left out, and a line says how many.
-- **Lock** closes the vault and forgets its keys and the listed titles. Opening and editing items in the app comes
-  next; until then use `ck`.
+- **Add** makes a new login, note, card or identity. To open an item, double-click it or select it and press Enter.
+  Change what you like, including custom fields, and press **Save**. Every item needs a title.
+- **Secrets stay hidden.** Passwords, TOTP secrets, card numbers, security codes and hidden custom fields are masked
+  until you press **Show**. To replace a saved one, just type the new value. To delete it, press **Show** and clear the
+  box.
+- **Delete** asks first, and so does **Cancel** or closing the window if you have unsaved changes. If `ck` changes an
+  item while it's open in the app, the last save wins.
+- **Lock** closes the vault and forgets its keys and the listed titles.
 - The password boxes are emptied after every try, right or wrong, and what you typed is moved into locked memory
   straight away. A vault created in the app opens with `ck`, and the other way round.
 

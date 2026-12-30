@@ -27,6 +27,12 @@ template <typename T, typename Parent, typename... Args> T* make_child(Parent* p
     return QString::fromStdU16String(path.u16string());
 }
 
+// For showing vault text in a widget. Qt keeps its own copies of it, which we can't wipe, so convert only what is about
+// to be shown.
+[[nodiscard]] inline QString from_utf8(std::string_view text) {
+    return QString::fromUtf8(text.data(), static_cast<qsizetype>(text.size()));
+}
+
 // Copies text into secure memory as UTF-8, with no plain copy in between. `text` itself isn't wiped.
 [[nodiscard]] inline SecureString to_secure_string(QStringView text) {
     return SecureString::from_utf16(std::u16string_view(text.utf16(), static_cast<std::size_t>(text.size())));

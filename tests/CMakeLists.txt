@@ -5,6 +5,7 @@ add_executable(cipherkeeper_tests
     cli_test.cpp
     core_test.cpp
     crypto_test.cpp
+    item_fields_test.cpp
     item_id_test.cpp
     item_index_test.cpp
     item_test.cpp

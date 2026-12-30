@@ -1,39 +1,25 @@
 #include "models/item_list_model.hpp"
 
-#include <cipherkeeper/model/item.hpp>
+#include "util/item_type_label.hpp"
+#include "util/qt_util.hpp"
 
 #include <QString>
-#include <QUtf8StringView>
 
+#include <algorithm>
 #include <utility>
 
 namespace ck::gui {
 
 namespace {
 
-QString type_label(ItemType type) {
-    switch (type) {
-    case ItemType::login:
-        return ItemListModel::tr("Login");
-    case ItemType::secure_note:
-        return ItemListModel::tr("Note");
-    case ItemType::card:
-        return ItemListModel::tr("Card");
-    case ItemType::identity:
-        return ItemListModel::tr("Identity");
-    }
-    return {};
-}
-
 QString title_label(std::string_view title) {
-    return title.empty() ? ItemListModel::tr("(no title)")
-                         : QString::fromUtf8(QUtf8StringView(title.data(), static_cast<qsizetype>(title.size())));
+    return title.empty() ? ItemListModel::tr("(no title)") : from_utf8(title);
 }
 
 } // namespace
 
-void ItemListModel::set_items(ItemIndex index) {
-    std::vector<std::size_t> rows = index.search({}); // before the reset, so a throw leaves the model as it was
+void ItemListModel::set_items(ItemIndex index, std::string_view query) {
+    std::vector<std::size_t> rows = index.search(query); // before the reset, so a throw leaves the model as it was
     beginResetModel();
     index_ = std::move(index);
     rows_ = std::move(rows);
@@ -45,6 +31,19 @@ void ItemListModel::filter(std::string_view query) {
     beginResetModel();
     rows_ = std::move(rows);
     endResetModel();
+}
+
+ItemId ItemListModel::id_at(int row) const {
+    return index_.entry(rows_.at(static_cast<std::size_t>(row))).id;
+}
+
+std::optional<int> ItemListModel::row_of(const ItemId& id) const {
+    const auto found =
+        std::ranges::find_if(rows_, [&](std::size_t position) { return index_.entry(position).id == id; });
+    if (found == rows_.end()) {
+        return std::nullopt;
+    }
+    return static_cast<int>(found - rows_.begin());
 }
 
 int ItemListModel::rowCount(const QModelIndex& parent) const {
@@ -60,7 +59,7 @@ QVariant ItemListModel::data(const QModelIndex& index, int role) const {
         return {};
     }
     const ItemIndex::Entry entry = index_.entry(rows_.at(static_cast<std::size_t>(index.row())));
-    return index.column() == title_column ? title_label(entry.title) : type_label(entry.type);
+    return index.column() == title_column ? title_label(entry.title) : item_type_label(entry.type);
 }
 
 QVariant ItemListModel::headerData(int section, Qt::Orientation orientation, int role) const {

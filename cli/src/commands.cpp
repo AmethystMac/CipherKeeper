@@ -1,11 +1,10 @@
 #include "commands.hpp"
 
-#include "item_fields.hpp"
-
 #include <cipherkeeper/crypto/secure_buffer.hpp>
 #include <cipherkeeper/generator/password_generator.hpp>
 #include <cipherkeeper/model/item.hpp>
 #include <cipherkeeper/model/item_codec.hpp>
+#include <cipherkeeper/model/item_fields.hpp>
 #include <cipherkeeper/model/item_id.hpp>
 #include <cipherkeeper/model/title_match.hpp>
 
@@ -36,20 +35,6 @@ constexpr std::string_view mask = "********";
 // ---------------------------------------------------------------------------------------------------------------
 // Text helpers.
 
-bool is_space(char c) noexcept {
-    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f';
-}
-
-std::string_view trim(std::string_view text) noexcept {
-    while (!text.empty() && is_space(text.front())) {
-        text.remove_prefix(1);
-    }
-    while (!text.empty() && is_space(text.back())) {
-        text.remove_suffix(1);
-    }
-    return text;
-}
-
 std::string join(Args words) {
     std::string joined;
     for (const std::string& word : words) {
@@ -66,33 +51,6 @@ std::string in_quotes(std::string_view text) {
     result += text;
     result += '"';
     return result;
-}
-
-// Splits an answer into list entries without copying it out of secure memory first.
-std::vector<SecureString> split_list(std::string_view text, FieldKind kind) {
-    std::vector<SecureString> entries;
-    const auto is_separator = [kind](char c) { return kind == FieldKind::comma_list ? c == ',' : is_space(c); };
-    while (!text.empty()) {
-        const std::string_view::iterator end = std::ranges::find_if(text, is_separator);
-        const auto length = static_cast<std::size_t>(end - text.begin());
-        const std::string_view entry = trim(text.substr(0, length));
-        if (!entry.empty()) {
-            entries.emplace_back(entry);
-        }
-        text.remove_prefix(std::min(length + 1, text.size()));
-    }
-    return entries;
-}
-
-std::string join_list(const std::vector<SecureString>& values, FieldKind kind) {
-    std::string joined;
-    for (const SecureString& value : values) {
-        if (!joined.empty()) {
-            joined += kind == FieldKind::comma_list ? ", " : " ";
-        }
-        joined += value.view();
-    }
-    return joined;
 }
 
 std::string short_id(const ItemId& id) {
@@ -306,7 +264,7 @@ void print_field(Console& console, Item& item, std::string_view name) {
 
 void print_item(Console& console, const ItemId& id, Item& item, bool show) {
     console.out("ID: " + id.to_string() + "\n");
-    console.out("Type: " + std::string(type_name(item.type())) + "\n");
+    console.out("Type: " + std::string(to_string(item.type())) + "\n");
     const auto line = [&](std::string_view label, std::string_view value, bool secret) {
         console.out(label);
         console.out(": ");
@@ -320,7 +278,7 @@ void print_item(Console& console, const ItemId& id, Item& item, bool show) {
         if (field.text != nullptr) {
             line(field.label, field.text->view(), field.secret);
         } else {
-            line(field.label, join_list(*field.list, field.kind), field.secret);
+            line(field.label, join_list(*field.list, field.kind).view(), field.secret);
         }
     }
     for (const CustomField& custom : item.custom_fields) {
@@ -337,7 +295,7 @@ void edit_fields(Console& console, Item& item) {
         } else if (field.text != nullptr) {
             hint = field.text->view();
         } else {
-            hint = join_list(*field.list, field.kind);
+            hint = join_list(*field.list, field.kind).view();
         }
         SecureString answer = ask(console, prompt_text(field.label, hint), field.secret);
         if (answer.empty()) {
@@ -434,7 +392,7 @@ Exit add_command(Context& ctx, Args args) {
     if (args.size() != 1) {
         throw usage("usage: ck add <login|note|card|identity>");
     }
-    const std::optional<ItemType> type = parse_type_name(args[0]);
+    const std::optional<ItemType> type = parse_item_type(args[0]);
     if (!type) {
         throw usage("unknown item type " + in_quotes(args[0]) + "; use login, note, card or identity");
     }
@@ -465,7 +423,7 @@ Exit list_command(Context& ctx, Args args) {
             if (i + 1 == args.size()) {
                 throw usage("--type needs a type");
             }
-            type = parse_type_name(args[++i]);
+            type = parse_item_type(args[++i]);
             if (!type) {
                 throw usage("unknown item type " + in_quotes(args[i]));
             }
@@ -493,7 +451,7 @@ Exit list_command(Context& ctx, Args args) {
 
     for (const Row& row : rows) {
         std::string prefix = short_id(row.id) + "  ";
-        prefix += type_name(row.type);
+        prefix += to_string(row.type);
         prefix.resize(short_id_length + 2 + std::string_view("identity").size() + 2, ' ');
         ctx.console().out(prefix);
         ctx.console().out(row.title.view());

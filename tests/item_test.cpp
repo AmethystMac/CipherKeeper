@@ -23,7 +23,7 @@ using ck::Item;
 using ck::ItemFormatError;
 using ck::ItemType;
 using ck::LoginData;
-using ck::SecureNoteData;
+using ck::NoteData;
 using ck::SecureString;
 
 namespace {
@@ -89,7 +89,7 @@ Item note() {
     Item item;
     item.title = s("Wi-Fi");
     item.notes = s("Network: example\nKey: correct horse battery staple");
-    item.data = SecureNoteData{};
+    item.data = NoteData{};
     return item;
 }
 
@@ -167,14 +167,24 @@ TEST_CASE("SecureString holds a copy of its text") {
 
 TEST_CASE("an item's type follows its data") {
     CHECK(full_login().type() == ItemType::login);
-    CHECK(note().type() == ItemType::secure_note);
+    CHECK(note().type() == ItemType::note);
     CHECK(full_card().type() == ItemType::card);
     CHECK(full_identity().type() == ItemType::identity);
     CHECK(Item{}.type() == ItemType::login);
 }
 
+TEST_CASE("item types have one short name each") {
+    CHECK(ck::to_string(ItemType::login) == "login");
+    CHECK(ck::to_string(ItemType::note) == "note");
+    CHECK(ck::to_string(ItemType::card) == "card");
+    CHECK(ck::to_string(ItemType::identity) == "identity");
+    CHECK(ck::parse_item_type("note") == ItemType::note);
+    CHECK_FALSE(ck::parse_item_type("secure_note").has_value());
+    CHECK_FALSE(ck::parse_item_type("Note").has_value());
+}
+
 TEST_CASE("item type names round-trip") {
-    for (const ItemType type : {ItemType::login, ItemType::secure_note, ItemType::card, ItemType::identity}) {
+    for (const ItemType type : {ItemType::login, ItemType::note, ItemType::card, ItemType::identity}) {
         CHECK(ck::parse_item_type(ck::to_string(type)) == type);
     }
     CHECK_FALSE(ck::parse_item_type("password").has_value());

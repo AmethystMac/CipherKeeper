@@ -19,4 +19,8 @@ SecureString PasswordField::take() {
     return secret;
 }
 
+SecureString PasswordField::copy() const {
+    return to_secure_string(text()); // text() shares the box's own memory, so there is no extra copy to wipe
+}
+
 } // namespace ck::gui

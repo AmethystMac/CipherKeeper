@@ -2,14 +2,19 @@
 
 #include "components/controls/message_label.hpp"
 #include "models/item_list_model.hpp"
+#include "util/item_type_label.hpp"
 #include "util/qt_util.hpp"
 
 #include <cipherkeeper/crypto/secure_string.hpp>
+#include <cipherkeeper/storage/vault.hpp>
 
+#include <QAction>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMenu>
+#include <QModelIndex>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QStackedWidget>
@@ -21,8 +26,8 @@
 
 namespace ck::gui {
 
-ItemListPage::ItemListPage(LockHandler on_lock, QWidget* parent)
-    : QWidget(parent), on_lock_(std::move(on_lock)), search_(make_child<QLineEdit>(this)),
+ItemListPage::ItemListPage(Handlers handlers, QWidget* parent)
+    : QWidget(parent), handlers_(std::move(handlers)), search_(make_child<QLineEdit>(this)),
       list_area_(make_child<QStackedWidget>(this)), list_(make_child<QTreeView>(list_area_)),
       empty_message_(make_child<QLabel>(list_area_)), count_(make_child<QLabel>(this)),
       warning_(make_child<MessageLabel>(this)), model_(make_child<ItemListModel>(this)) {
@@ -55,13 +60,23 @@ ItemListPage::ItemListPage(LockHandler on_lock, QWidget* parent)
     auto* bottom_row = make_child<QWidget>(this);
     auto* bottom_layout = make_child<QHBoxLayout>(bottom_row);
     bottom_layout->setContentsMargins(0, 0, 0, 0);
+    auto* add_button = make_child<QPushButton>(bottom_row, tr("Add"));
+    auto* add_menu = make_child<QMenu>(add_button);
+    for (const ItemType type : {ItemType::login, ItemType::note, ItemType::card, ItemType::identity}) {
+        connect(add_menu->addAction(item_type_label(type)), &QAction::triggered, this,
+                [this, type] { add_item(type); });
+    }
+    add_button->setMenu(add_menu);
     auto* lock_button = make_child<QPushButton>(bottom_row, tr("Lock"));
     bottom_layout->addWidget(count_, 1);
+    bottom_layout->addWidget(add_button);
     bottom_layout->addWidget(lock_button);
     layout->addWidget(bottom_row);
 
     connect(search_, &QLineEdit::textChanged, this, [this] { apply_search(); });
-    connect(lock_button, &QPushButton::clicked, this, [this] { on_lock_(); });
+    connect(lock_button, &QPushButton::clicked, this, [this] { handlers_.lock(); });
+    // Double-click or Enter, or whatever the platform uses to open things.
+    connect(list_, &QTreeView::activated, this, [this](const QModelIndex& index) { open_item(index); });
 
     update_status();
 }
@@ -76,8 +91,43 @@ void ItemListPage::set_items(ItemIndex items) {
     search_->setFocus();
 }
 
+void ItemListPage::refresh(ItemIndex items, const std::optional<ItemId>& selected) {
+    const SecureString query = to_secure_string(search_->text());
+    model_->set_items(std::move(items), query.view());
+    update_status();
+    if (const std::optional<int> row = selected ? model_->row_of(*selected) : std::nullopt) {
+        list_->setCurrentIndex(model_->index(*row, ItemListModel::title_column)); // also scrolls to it
+    }
+    list_->setFocus();
+}
+
+void ItemListPage::show_error(const QString& message) {
+    warning_->set_error(message);
+    warning_->show();
+}
+
 void ItemListPage::clear() {
     set_items({});
+}
+
+void ItemListPage::add_item(ItemType type) {
+    try {
+        handlers_.add(type);
+    } catch (const std::exception&) {
+        show_error(tr("Something went wrong. Try again."));
+    }
+}
+
+void ItemListPage::open_item(const QModelIndex& index) {
+    try {
+        handlers_.open(model_->id_at(index.row()));
+    } catch (const VaultError& e) {
+        show_error(e.kind() == VaultError::Kind::item_not_found
+                       ? tr("That item is no longer in the vault. Another program may have deleted it.")
+                       : tr("That item couldn't be read from the vault file."));
+    } catch (const std::exception&) {
+        show_error(tr("That item couldn't be opened."));
+    }
 }
 
 void ItemListPage::apply_search() {
@@ -87,8 +137,7 @@ void ItemListPage::apply_search() {
         model_->filter(query.view());
         update_status();
     } catch (const std::exception&) {
-        warning_->set_error(tr("The search failed. Try again."));
-        warning_->show();
+        show_error(tr("The search failed. Try again."));
     }
 }
 
@@ -112,7 +161,7 @@ void ItemListPage::update_status() {
     } else if (unreadable > 0) {
         empty_message_->setText(tr("There is nothing to show."));
     } else {
-        empty_message_->setText(tr("This vault is empty. For now, add items with \"ck add\"."));
+        empty_message_->setText(tr("This vault is empty. Press Add to create your first item."));
     }
     list_area_->setCurrentWidget(shown > 0 ? static_cast<QWidget*>(list_) : empty_message_);
 }

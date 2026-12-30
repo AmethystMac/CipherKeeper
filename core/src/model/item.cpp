@@ -10,7 +10,7 @@ namespace {
 
 constexpr std::array<std::pair<ItemType, std::string_view>, 4> type_names{{
     {ItemType::login, "login"},
-    {ItemType::secure_note, "secure_note"},
+    {ItemType::note, "note"},
     {ItemType::card, "card"},
     {ItemType::identity, "identity"},
 }};
@@ -84,8 +84,8 @@ ItemType Item::type() const noexcept {
     if (std::holds_alternative<LoginData>(data)) {
         return ItemType::login;
     }
-    if (std::holds_alternative<SecureNoteData>(data)) {
-        return ItemType::secure_note;
+    if (std::holds_alternative<NoteData>(data)) {
+        return ItemType::note;
     }
     if (std::holds_alternative<CardData>(data)) {
         return ItemType::card;

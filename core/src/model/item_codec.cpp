@@ -19,7 +19,7 @@
 //
 //   magic        4 bytes  "CKIT"
 //   version      u8       1
-//   item type    u8       ItemType (1 login, 2 secure note, 3 card, 4 identity)
+//   item type    u8       ItemType (1 login, 2 note, 3 card, 4 identity)
 //   field count  u32      number of fields that follow; the body must end right after the last one
 //   fields       tag (u8) | payload length (u32) | payload
 //
@@ -96,7 +96,7 @@ constexpr std::array<FieldDef<IdentityData>, 12> identity_fields{{
 std::span<const FieldDef<LoginData>> fields_of(const LoginData& /*data*/) {
     return login_fields;
 }
-std::span<const FieldDef<SecureNoteData>> fields_of(const SecureNoteData& /*data*/) {
+std::span<const FieldDef<NoteData>> fields_of(const NoteData& /*data*/) {
     return {};
 }
 std::span<const FieldDef<CardData>> fields_of(const CardData& /*data*/) {
@@ -277,8 +277,8 @@ ItemData empty_data(std::uint8_t type) {
     switch (type) {
     case static_cast<std::uint8_t>(ItemType::login):
         return LoginData{};
-    case static_cast<std::uint8_t>(ItemType::secure_note):
-        return SecureNoteData{};
+    case static_cast<std::uint8_t>(ItemType::note):
+        return NoteData{};
     case static_cast<std::uint8_t>(ItemType::card):
         return CardData{};
     case static_cast<std::uint8_t>(ItemType::identity):

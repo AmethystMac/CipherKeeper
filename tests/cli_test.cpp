@@ -162,7 +162,7 @@ Item make_login(std::string_view title, std::string_view username, std::string_v
 }
 
 Item make_note(std::string_view title, std::string_view text) {
-    return Item{.title = s(title), .notes = s(text), .data = ck::SecureNoteData{}};
+    return Item{.title = s(title), .notes = s(text), .data = ck::NoteData{}};
 }
 
 void answer_master(ScriptedConsole& console) {
@@ -439,12 +439,6 @@ TEST_CASE("cli: add note, card and identity") {
         const std::vector<Item> items = cli.load_all();
         REQUIRE(items.size() == 1);
         CHECK(items[0] == make_note("Wi-Fi", "network: home, key: abc"));
-    }
-    SECTION("secure_note is accepted too") {
-        console.answer("Title", {"Wi-Fi"});
-        REQUIRE(cli.run(console, {"add", "secure_note"}) == Exit::ok);
-        REQUIRE(cli.load_all().size() == 1);
-        CHECK(cli.load_all()[0].type() == ck::ItemType::secure_note);
     }
     SECTION("card") {
         console.answer("Title", {"Visa"});

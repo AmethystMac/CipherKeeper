@@ -8,14 +8,23 @@ qt_add_executable(cipherkeeper_gui WIN32
     src/components/controls/message_label.hpp
     src/components/controls/password_field.cpp
     src/components/controls/password_field.hpp
+    src/components/controls/secret_field.cpp
+    src/components/controls/secret_field.hpp
+    src/components/panels/custom_fields_editor.cpp
+    src/components/panels/custom_fields_editor.hpp
+    src/components/panels/item_form.cpp
+    src/components/panels/item_form.hpp
     src/main.cpp
     src/models/item_list_model.cpp
     src/models/item_list_model.hpp
+    src/pages/item_editor_page.cpp
+    src/pages/item_editor_page.hpp
     src/pages/item_list_page.cpp
     src/pages/item_list_page.hpp
     src/pages/unlock_page.cpp
     src/pages/unlock_page.hpp
     src/styles/colors.hpp
+    src/util/item_type_label.hpp
     src/util/qt_util.hpp
 )
 set_target_properties(cipherkeeper_gui PROPERTIES OUTPUT_NAME CipherKeeper)

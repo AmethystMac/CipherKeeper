@@ -15,6 +15,7 @@ add_library(cipherkeeper_core
     src/generator/password_generator.cpp
     src/model/item.cpp
     src/model/item_codec.cpp
+    src/model/item_fields.cpp
     src/model/item_id.cpp
     src/model/title_match.cpp
     src/storage/item_index.cpp

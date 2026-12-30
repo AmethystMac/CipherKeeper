@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cipherkeeper/model/item_id.hpp>
 #include <cipherkeeper/storage/item_index.hpp>
 
 #include <QAbstractTableModel>
@@ -7,6 +8,7 @@
 #include <QVariant>
 
 #include <cstddef>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -24,12 +26,18 @@ class ItemListModel final : public QAbstractTableModel {
 
     using QAbstractTableModel::QAbstractTableModel;
 
-    // Shows every item of `index`. An empty index clears the list and wipes the old titles.
-    void set_items(ItemIndex index);
+    // Replaces the items and shows those that match `query` (see filter). An empty index clears the list and wipes the
+    // old titles.
+    void set_items(ItemIndex index, std::string_view query = {});
     // Shows only items whose title contains `query`, or every item if it's empty.
     void filter(std::string_view query);
 
     [[nodiscard]] const ItemIndex& items() const noexcept { return index_; }
+
+    // The item shown in `row`. Throws std::out_of_range if there is no such row.
+    [[nodiscard]] ItemId id_at(int row) const;
+    // The row showing this item, or std::nullopt if it isn't shown.
+    [[nodiscard]] std::optional<int> row_of(const ItemId& id) const;
 
     [[nodiscard]] int rowCount(const QModelIndex& parent = {}) const override;
     [[nodiscard]] int columnCount(const QModelIndex& parent = {}) const override;

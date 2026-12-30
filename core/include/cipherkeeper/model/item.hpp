@@ -15,13 +15,13 @@ namespace ck {
 // Stored as one byte in the encoded body, so the values must never change.
 enum class ItemType : std::uint8_t {
     login = 1,
-    secure_note = 2,
+    note = 2,
     card = 3,
     identity = 4,
 };
 
 [[nodiscard]] std::string_view to_string(ItemType type) noexcept;
-// Accepts the names to_string returns ("login", "secure_note", "card", "identity").
+// Accepts the names to_string returns ("login", "note", "card", "identity"), in lowercase only.
 [[nodiscard]] std::optional<ItemType> parse_item_type(std::string_view name) noexcept;
 
 // A user-defined name/value pair. Hidden fields are masked in the UI, like a password.
@@ -44,11 +44,11 @@ struct LoginData {
     friend bool operator==(const LoginData&, const LoginData&) = default;
 };
 
-// A secure note has no fields of its own; its text is Item::notes.
-struct SecureNoteData {
+// A note has no fields of its own; its text is Item::notes.
+struct NoteData {
     // Not static: Item::clone calls clone() on whichever alternative the variant holds.
-    [[nodiscard]] SecureNoteData clone() const { return {}; } // NOLINT(readability-convert-member-functions-to-static)
-    friend bool operator==(const SecureNoteData&, const SecureNoteData&) = default;
+    [[nodiscard]] NoteData clone() const { return {}; } // NOLINT(readability-convert-member-functions-to-static)
+    friend bool operator==(const NoteData&, const NoteData&) = default;
 };
 
 // Fields are free text; validating formats (card number checksum, expiry) is the front end's job.
@@ -81,7 +81,7 @@ struct IdentityData {
     friend bool operator==(const IdentityData&, const IdentityData&) = default;
 };
 
-using ItemData = std::variant<LoginData, SecureNoteData, CardData, IdentityData>;
+using ItemData = std::variant<LoginData, NoteData, CardData, IdentityData>;
 
 struct Item {
     SecureString title;

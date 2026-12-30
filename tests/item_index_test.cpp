@@ -27,7 +27,7 @@ using ck::ItemId;
 using ck::ItemIndex;
 using ck::ItemType;
 using ck::LoginData;
-using ck::SecureNoteData;
+using ck::NoteData;
 using ck::SecureString;
 using ck::Vault;
 using ck::VaultError;
@@ -42,7 +42,7 @@ class TestVault {
     ItemId add_note(std::string_view title) {
         Item item;
         item.title = SecureString(title);
-        item.data = SecureNoteData{};
+        item.data = NoteData{};
         return add(item);
     }
 
@@ -109,7 +109,7 @@ TEST_CASE("item index: every item type has its ID, type and title") {
     item.data = LoginData{};
     const ItemId login = vault.add(item);
     item.title = SecureString("B note");
-    item.data = SecureNoteData{};
+    item.data = NoteData{};
     const ItemId note = vault.add(item);
     item.title = SecureString("C card");
     item.data = CardData{};
@@ -124,7 +124,7 @@ TEST_CASE("item index: every item type has its ID, type and title") {
     CHECK(index.entry(0).id == login);
     CHECK(index.entry(0).type == ItemType::login);
     CHECK(index.entry(1).id == note);
-    CHECK(index.entry(1).type == ItemType::secure_note);
+    CHECK(index.entry(1).type == ItemType::note);
     CHECK(index.entry(2).id == card);
     CHECK(index.entry(2).type == ItemType::card);
     CHECK(index.entry(3).id == identity);
