@@ -446,10 +446,7 @@ namespace {
 // Tests run on one thread, so changing the environment here is safe.
 class ScopedEnv {
   public:
-    ScopedEnv(std::string name, const std::optional<std::string>& value) : name_(std::move(name)) {
-        if (const char* old = std::getenv(name_.c_str())) { // NOLINT(concurrency-mt-unsafe)
-            old_ = old;
-        }
+    ScopedEnv(std::string name, const std::optional<std::string>& value) : name_(std::move(name)), old_(get()) {
         set(value);
     }
     ScopedEnv(const ScopedEnv&) = delete;
@@ -459,6 +456,28 @@ class ScopedEnv {
     ~ScopedEnv() { set(old_); }
 
   private:
+    [[nodiscard]] std::optional<std::string> get() const {
+#ifdef _WIN32
+        // Read the process environment the same way set() writes it. MSVC also deprecates std::getenv (C4996).
+        const DWORD size = GetEnvironmentVariableA(name_.c_str(), nullptr, 0);
+        if (size == 0) {
+            return std::nullopt;
+        }
+        std::string value(size, '\0');
+        const DWORD written = GetEnvironmentVariableA(name_.c_str(), value.data(), size);
+        if (written >= size) {
+            return std::nullopt;
+        }
+        value.resize(written);
+        return value;
+#else
+        if (const char* value = std::getenv(name_.c_str())) { // NOLINT(concurrency-mt-unsafe)
+            return value;
+        }
+        return std::nullopt;
+#endif
+    }
+
     void set(const std::optional<std::string>& value) const {
 #ifdef _WIN32
         // The code under test reads with GetEnvironmentVariableW, so change the process environment directly.

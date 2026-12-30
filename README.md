@@ -8,8 +8,6 @@ else can read it, not even the server.
 > Early development (Phase 2 in progress). The `ck` command-line tool works on a local vault. The desktop app can
 > create and unlock a vault, but can't show or edit items yet. Don't store real passwords in it.
 
-The 2023 Crypto++ prototype is kept in git history under the `legacy-prototype` tag.
-
 ## How your passwords are protected
 
 **Your master password doesn't lock your passwords. It opens a safe, and inside the safe are the keys that do.**
@@ -145,8 +143,11 @@ ctest --preset debug
 ./build/debug/cli/ck init
 ```
 
-To use another preset from the table below, put its name in place of `debug` in all three commands. Visual Studio can
-also open the folder directly and pick up the presets.
+To use another preset from the table below, put its name in place of `debug` in all three commands.
+
+**Using the Visual Studio IDE instead.** Open the repository folder (**File > Open > Folder**), pick a preset such as
+`debug` in the toolbar's configure preset dropdown, wait for "CMake generation finished" in the Output window, then use
+**Build > Build All**. The Startup Item dropdown only lists programs from a preset that configured successfully.
 
 | Preset | What it builds |
 |---|---|
