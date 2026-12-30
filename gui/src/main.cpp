@@ -1,4 +1,4 @@
-#include "main_window.hpp"
+#include "app/main_window.hpp"
 
 #include <cipherkeeper/core.hpp>
 #include <cipherkeeper/storage/vault.hpp>

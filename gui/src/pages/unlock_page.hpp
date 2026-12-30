@@ -8,22 +8,24 @@
 #include <functional>
 
 class QLabel;
-class QLineEdit;
 class QPushButton;
 
 namespace ck::gui {
 
-// The first screen. If the vault file exists it asks for the master password (unlock mode); if not, it asks for a new
+class MessageLabel;
+class PasswordField;
+
+// The first page. If the vault file exists it asks for the master password (unlock mode); if not, it asks for a new
 // one twice (create mode). "Choose file…" picks another vault file, existing or new.
 //
 // Password boxes are copied into secure memory and emptied on every attempt, right or wrong. Errors (wrong password,
 // a file that isn't a vault, I/O failures) are shown under the boxes; no exception leaves this widget.
-class UnlockScreen final : public QWidget {
+class UnlockPage final : public QWidget {
   public:
     using UnlockedHandler = std::function<void(Vault)>;
 
     // `on_unlocked` receives the open vault after a successful unlock or create.
-    UnlockScreen(std::filesystem::path vault_path, UnlockedHandler on_unlocked, QWidget* parent = nullptr);
+    UnlockPage(std::filesystem::path vault_path, UnlockedHandler on_unlocked, QWidget* parent = nullptr);
 
     // Empties the form and re-checks whether the vault file exists. Called when the vault is locked again.
     void reset();
@@ -44,10 +46,10 @@ class UnlockScreen final : public QWidget {
     QLabel* heading_ = nullptr;
     QLabel* path_label_ = nullptr;
     QPushButton* choose_button_ = nullptr;
-    QLineEdit* password_ = nullptr;
+    PasswordField* password_ = nullptr;
     QLabel* confirm_label_ = nullptr;
-    QLineEdit* confirm_ = nullptr;
-    QLabel* status_ = nullptr;
+    PasswordField* confirm_ = nullptr;
+    MessageLabel* status_ = nullptr;
     QPushButton* submit_button_ = nullptr;
 };
 

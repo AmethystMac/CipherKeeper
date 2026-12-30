@@ -14,15 +14,16 @@ class QTreeView;
 namespace ck::gui {
 
 class ItemListModel;
+class MessageLabel;
 
 // The page shown while a vault is unlocked: a search box, the items by title and type, and a Lock button. The list
 // narrows as the user types.
-class ItemListScreen final : public QWidget {
+class ItemListPage final : public QWidget {
   public:
     using LockHandler = std::function<void()>;
 
     // `on_lock` is called when the user presses Lock.
-    explicit ItemListScreen(LockHandler on_lock, QWidget* parent = nullptr);
+    explicit ItemListPage(LockHandler on_lock, QWidget* parent = nullptr);
 
     // Shows `items` with an empty search box.
     void set_items(ItemIndex items);
@@ -40,7 +41,7 @@ class ItemListScreen final : public QWidget {
     QTreeView* list_ = nullptr;
     QLabel* empty_message_ = nullptr;
     QLabel* count_ = nullptr;
-    QLabel* warning_ = nullptr;
+    MessageLabel* warning_ = nullptr;
     ItemListModel* model_ = nullptr;
 };
 

@@ -1,7 +1,8 @@
-#include "item_list_screen.hpp"
+#include "pages/item_list_page.hpp"
 
-#include "item_list_model.hpp"
-#include "qt_util.hpp"
+#include "components/controls/message_label.hpp"
+#include "models/item_list_model.hpp"
+#include "util/qt_util.hpp"
 
 #include <cipherkeeper/crypto/secure_string.hpp>
 
@@ -12,22 +13,19 @@
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QStackedWidget>
-#include <QStringView>
 #include <QTreeView>
 #include <QVBoxLayout>
 
-#include <cstddef>
 #include <exception>
-#include <string_view>
 #include <utility>
 
 namespace ck::gui {
 
-ItemListScreen::ItemListScreen(LockHandler on_lock, QWidget* parent)
+ItemListPage::ItemListPage(LockHandler on_lock, QWidget* parent)
     : QWidget(parent), on_lock_(std::move(on_lock)), search_(make_child<QLineEdit>(this)),
       list_area_(make_child<QStackedWidget>(this)), list_(make_child<QTreeView>(list_area_)),
       empty_message_(make_child<QLabel>(list_area_)), count_(make_child<QLabel>(this)),
-      warning_(make_child<QLabel>(this)), model_(make_child<ItemListModel>(this)) {
+      warning_(make_child<MessageLabel>(this)), model_(make_child<ItemListModel>(this)) {
     auto* layout = make_child<QVBoxLayout>(this);
     layout->setContentsMargins(16, 16, 16, 16);
     layout->setSpacing(10);
@@ -52,8 +50,6 @@ ItemListScreen::ItemListScreen(LockHandler on_lock, QWidget* parent)
     list_area_->addWidget(empty_message_);
     layout->addWidget(list_area_, 1);
 
-    warning_->setWordWrap(true);
-    warning_->setStyleSheet(QStringLiteral("color: #c62828;"));
     layout->addWidget(warning_);
 
     auto* bottom_row = make_child<QWidget>(this);
@@ -70,7 +66,7 @@ ItemListScreen::ItemListScreen(LockHandler on_lock, QWidget* parent)
     update_status();
 }
 
-void ItemListScreen::set_items(ItemIndex items) {
+void ItemListPage::set_items(ItemIndex items) {
     model_->set_items(std::move(items));
     {
         const QSignalBlocker blocker(search_); // the model already shows everything
@@ -80,26 +76,23 @@ void ItemListScreen::set_items(ItemIndex items) {
     search_->setFocus();
 }
 
-void ItemListScreen::clear() {
+void ItemListPage::clear() {
     set_items({});
 }
 
-void ItemListScreen::apply_search() {
+void ItemListPage::apply_search() {
     // Nothing may throw into Qt's event loop.
     try {
-        const QString text = search_->text();
-        const QStringView view(text);
-        const SecureString query =
-            SecureString::from_utf16(std::u16string_view(view.utf16(), static_cast<std::size_t>(view.size())));
+        const SecureString query = to_secure_string(search_->text());
         model_->filter(query.view());
         update_status();
     } catch (const std::exception&) {
-        warning_->setText(tr("The search failed. Try again."));
+        warning_->set_error(tr("The search failed. Try again."));
         warning_->show();
     }
 }
 
-void ItemListScreen::update_status() {
+void ItemListPage::update_status() {
     const auto total = static_cast<int>(model_->items().size());
     const int shown = model_->rowCount();
     const auto unreadable = static_cast<int>(model_->items().unreadable());
@@ -110,8 +103,8 @@ void ItemListScreen::update_status() {
         count_->setText(total == 1 ? tr("1 item") : tr("%1 items").arg(total));
     }
 
-    warning_->setText(unreadable == 1 ? tr("1 item couldn't be read.")
-                                      : tr("%1 items couldn't be read.").arg(unreadable));
+    warning_->set_error(unreadable == 1 ? tr("1 item couldn't be read.")
+                                        : tr("%1 items couldn't be read.").arg(unreadable));
     warning_->setVisible(unreadable > 0);
 
     if (total > 0) {

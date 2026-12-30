@@ -2,18 +2,24 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets)
 qt_standard_project_setup()
 
 qt_add_executable(cipherkeeper_gui WIN32
-    src/item_list_model.cpp
-    src/item_list_model.hpp
-    src/item_list_screen.cpp
-    src/item_list_screen.hpp
+    src/app/main_window.cpp
+    src/app/main_window.hpp
+    src/components/controls/message_label.cpp
+    src/components/controls/message_label.hpp
+    src/components/controls/password_field.cpp
+    src/components/controls/password_field.hpp
     src/main.cpp
-    src/main_window.cpp
-    src/main_window.hpp
-    src/qt_util.hpp
-    src/unlock_screen.cpp
-    src/unlock_screen.hpp
+    src/models/item_list_model.cpp
+    src/models/item_list_model.hpp
+    src/pages/item_list_page.cpp
+    src/pages/item_list_page.hpp
+    src/pages/unlock_page.cpp
+    src/pages/unlock_page.hpp
+    src/styles/colors.hpp
+    src/util/qt_util.hpp
 )
 set_target_properties(cipherkeeper_gui PROPERTIES OUTPUT_NAME CipherKeeper)
+target_include_directories(cipherkeeper_gui PRIVATE src)
 target_link_libraries(cipherkeeper_gui PRIVATE cipherkeeper::core Qt6::Widgets ck_options)
 
 # vcpkg copies the DLLs the app links to, but not the plugins Qt loads at run time. Without the platform plugin next to

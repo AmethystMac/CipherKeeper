@@ -1,4 +1,4 @@
-#include "item_list_model.hpp"
+#include "models/item_list_model.hpp"
 
 #include <cipherkeeper/model/item.hpp>
 

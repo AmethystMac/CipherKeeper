@@ -1,6 +1,8 @@
-#include "unlock_screen.hpp"
+#include "pages/unlock_page.hpp"
 
-#include "qt_util.hpp"
+#include "components/controls/message_label.hpp"
+#include "components/controls/password_field.hpp"
+#include "util/qt_util.hpp"
 
 #include <cipherkeeper/crypto/secure_buffer.hpp>
 #include <cipherkeeper/crypto/secure_string.hpp>
@@ -14,34 +16,19 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
-#include <QStringView>
 #include <QVBoxLayout>
 
-#include <cstddef>
 #include <exception>
 #include <filesystem>
 #include <new>
 #include <optional>
 #include <stdexcept>
-#include <string_view>
 #include <system_error>
 #include <utility>
 
 namespace ck::gui {
 
 namespace {
-
-// Copies a password box into secure memory and empties the box. Qt keeps copies we can't reach while the user types
-// (in QLineEdit's internals and its undo history), but the copy taken here is wiped before it's freed.
-SecureString take_password(QLineEdit& field) {
-    QString text = field.text();
-    field.clear(); // after this, `text` is the only reference, so fill() below overwrites it in place
-    const QStringView view(text);
-    SecureString password =
-        SecureString::from_utf16(std::u16string_view(view.utf16(), static_cast<std::size_t>(view.size())));
-    text.fill(QChar(u'\0'));
-    return password;
-}
 
 SecureBuffer to_buffer(const SecureString& text) {
     return SecureBuffer::copy_of(text.bytes());
@@ -56,27 +43,28 @@ bool file_exists(const std::filesystem::path& path) {
 QString describe(const VaultError& error) {
     switch (error.kind()) {
     case VaultError::Kind::not_a_vault:
-        return UnlockScreen::tr("This file isn't a CipherKeeper vault.");
+        return UnlockPage::tr("This file isn't a CipherKeeper vault.");
     case VaultError::Kind::unsupported_version:
-        return UnlockScreen::tr("This vault was made by a newer version of CipherKeeper. Update the app to open it.");
+        return UnlockPage::tr("This vault was made by a newer version of CipherKeeper. Update the app to open it.");
     case VaultError::Kind::corrupt:
-        return UnlockScreen::tr("This vault file is damaged and can't be opened.");
+        return UnlockPage::tr("This vault file is damaged and can't be opened.");
     case VaultError::Kind::already_exists:
-        return UnlockScreen::tr("A file already exists at this location.");
+        return UnlockPage::tr("A file already exists at this location.");
     case VaultError::Kind::item_not_found:
     case VaultError::Kind::storage:
         break;
     }
-    return UnlockScreen::tr("Couldn't read or write the vault file.");
+    return UnlockPage::tr("Couldn't read or write the vault file.");
 }
 
 } // namespace
 
-UnlockScreen::UnlockScreen(std::filesystem::path vault_path, UnlockedHandler on_unlocked, QWidget* parent)
+UnlockPage::UnlockPage(std::filesystem::path vault_path, UnlockedHandler on_unlocked, QWidget* parent)
     : QWidget(parent), vault_path_(std::move(vault_path)), on_unlocked_(std::move(on_unlocked)),
-      heading_(make_child<QLabel>(this)), password_(make_child<QLineEdit>(this)),
-      confirm_label_(make_child<QLabel>(this, tr("Confirm master password"))), confirm_(make_child<QLineEdit>(this)),
-      status_(make_child<QLabel>(this)), submit_button_(make_child<QPushButton>(this)) {
+      heading_(make_child<QLabel>(this)), password_(make_child<PasswordField>(this)),
+      confirm_label_(make_child<QLabel>(this, tr("Confirm master password"))),
+      confirm_(make_child<PasswordField>(this)), status_(make_child<MessageLabel>(this)),
+      submit_button_(make_child<QPushButton>(this)) {
     auto* layout = make_child<QVBoxLayout>(this);
     layout->setContentsMargins(32, 32, 32, 32);
     layout->setSpacing(10);
@@ -100,14 +88,11 @@ UnlockScreen::UnlockScreen(std::filesystem::path vault_path, UnlockedHandler on_
 
     layout->addSpacing(8);
     layout->addWidget(make_child<QLabel>(this, tr("Master password")));
-    password_->setEchoMode(QLineEdit::Password);
     layout->addWidget(password_);
 
     layout->addWidget(confirm_label_);
-    confirm_->setEchoMode(QLineEdit::Password);
     layout->addWidget(confirm_);
 
-    status_->setWordWrap(true);
     layout->addWidget(status_);
 
     submit_button_->setDefault(true);
@@ -128,25 +113,24 @@ UnlockScreen::UnlockScreen(std::filesystem::path vault_path, UnlockedHandler on_
     update_mode();
 }
 
-void UnlockScreen::reset() {
+void UnlockPage::reset() {
     password_->clear();
     confirm_->clear();
     update_mode();
 }
 
-void UnlockScreen::update_mode() {
+void UnlockPage::update_mode() {
     create_mode_ = !file_exists(vault_path_);
     heading_->setText(create_mode_ ? tr("Create a new vault") : tr("Unlock your vault"));
     path_label_->setText(to_qstring(vault_path_));
     confirm_label_->setVisible(create_mode_);
     confirm_->setVisible(create_mode_);
     submit_button_->setText(create_mode_ ? tr("Create vault") : tr("Unlock"));
-    status_->clear();
-    status_->setStyleSheet({});
+    status_->set_info({});
     password_->setFocus();
 }
 
-void UnlockScreen::choose_file() {
+void UnlockPage::choose_file() {
     try {
         const QString chosen = QFileDialog::getSaveFileName(this, tr("Choose a vault file"), to_qstring(vault_path_),
                                                             tr("CipherKeeper vaults (*.ckvault);;All files (*)"),
@@ -161,7 +145,7 @@ void UnlockScreen::choose_file() {
     }
 }
 
-void UnlockScreen::submit() {
+void UnlockPage::submit() {
     // Nothing may throw into Qt's event loop, so every failure ends here as a message.
     try {
         if (create_mode_) {
@@ -184,8 +168,8 @@ void UnlockScreen::submit() {
     }
 }
 
-void UnlockScreen::unlock() {
-    const SecureString password = take_password(*password_);
+void UnlockPage::unlock() {
+    const SecureString password = password_->take();
     if (password.empty()) {
         show_error(tr("Enter your master password."));
         return;
@@ -206,9 +190,9 @@ void UnlockScreen::unlock() {
     on_unlocked_(std::move(*vault));
 }
 
-void UnlockScreen::create() {
-    const SecureString password = take_password(*password_);
-    const SecureString confirmation = take_password(*confirm_);
+void UnlockPage::create() {
+    const SecureString password = password_->take();
+    const SecureString confirmation = confirm_->take();
     if (password.empty()) {
         show_error(tr("Choose a master password."));
         return;
@@ -232,22 +216,20 @@ void UnlockScreen::create() {
     on_unlocked_(std::move(vault));
 }
 
-void UnlockScreen::show_error(const QString& message) {
-    status_->setStyleSheet(QStringLiteral("color: #c62828;"));
-    status_->setText(message);
+void UnlockPage::show_error(const QString& message) {
+    status_->set_error(message);
     password_->setFocus();
 }
 
 // Unlocking runs Argon2id (about 0.7 s) on this thread, so the window can't repaint meanwhile. Show the message and
 // a busy cursor first, and keep the user from typing into or clicking a form that's being processed.
-void UnlockScreen::set_busy(bool busy, const QString& message) {
+void UnlockPage::set_busy(bool busy, const QString& message) {
     for (QWidget* widget : {static_cast<QWidget*>(choose_button_), static_cast<QWidget*>(password_),
                             static_cast<QWidget*>(confirm_), static_cast<QWidget*>(submit_button_)}) {
         widget->setEnabled(!busy);
     }
     if (busy) {
-        status_->setStyleSheet({});
-        status_->setText(message);
+        status_->set_info(message);
         QApplication::setOverrideCursor(Qt::WaitCursor);
         QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
     } else if (QApplication::overrideCursor() != nullptr) {

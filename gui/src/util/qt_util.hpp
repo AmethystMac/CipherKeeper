@@ -1,8 +1,13 @@
 #pragma once
 
-#include <QString>
+#include <cipherkeeper/crypto/secure_string.hpp>
 
+#include <QString>
+#include <QStringView>
+
+#include <cstddef>
 #include <filesystem>
+#include <string_view>
 #include <utility>
 
 namespace ck::gui {
@@ -20,6 +25,11 @@ template <typename T, typename Parent, typename... Args> T* make_child(Parent* p
 
 [[nodiscard]] inline QString to_qstring(const std::filesystem::path& path) {
     return QString::fromStdU16String(path.u16string());
+}
+
+// Copies text into secure memory as UTF-8, with no plain copy in between. `text` itself isn't wiped.
+[[nodiscard]] inline SecureString to_secure_string(QStringView text) {
+    return SecureString::from_utf16(std::u16string_view(text.utf16(), static_cast<std::size_t>(text.size())));
 }
 
 } // namespace ck::gui
