@@ -6,7 +6,8 @@ Keep a password on this device alone, or sync it end-to-end encrypted across all
 else can read it, not even the server.
 
 > Early development (Phase 2 in progress). The `ck` command-line tool works on a local vault. The desktop app can
-> create and unlock a vault, but can't show or edit items yet. Don't store real passwords in it.
+> create and unlock a vault and list and search its items, but can't open or edit them yet. Don't store real
+> passwords in it.
 
 ## How your passwords are protected
 
@@ -241,7 +242,11 @@ Build with the `gui-debug` preset and run `build/gui-debug/gui/CipherKeeper` (`C
 - **No vault yet:** type a master password twice and press **Create vault**. Missing folders are created.
 - **A vault exists:** type the master password and press **Unlock** or Enter. A wrong password shows an error and
   you can try again. Unlocking takes about a second while the key is derived.
-- **Lock** closes the vault and forgets its keys. Showing and editing items comes next.
+- **Your items** are listed by title and type, A to Z. Type in the search box to narrow the list: it matches any part
+  of a title and ignores upper and lower case for A–Z, like `ck list`. Items that are damaged or come from a newer
+  version are left out, and a line says how many.
+- **Lock** closes the vault and forgets its keys and the listed titles. Opening and editing items in the app comes
+  next; until then use `ck`.
 - The password boxes are emptied after every try, right or wrong, and what you typed is moved into locked memory
   straight away. A vault created in the app opens with `ck`, and the other way round.
 

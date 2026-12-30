@@ -7,6 +7,7 @@
 #include <cipherkeeper/model/item.hpp>
 #include <cipherkeeper/model/item_codec.hpp>
 #include <cipherkeeper/model/item_id.hpp>
+#include <cipherkeeper/model/title_match.hpp>
 
 #include <algorithm>
 #include <charconv>
@@ -33,23 +34,7 @@ constexpr std::size_t short_id_length = 8;
 constexpr std::string_view mask = "********";
 
 // ---------------------------------------------------------------------------------------------------------------
-// Text helpers. Comparisons work on views so titles aren't copied out of secure memory.
-
-char ascii_lower(char c) noexcept {
-    return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
-}
-
-bool iequals(std::string_view a, std::string_view b) noexcept {
-    return std::ranges::equal(a, b, {}, ascii_lower, ascii_lower);
-}
-
-bool icontains(std::string_view text, std::string_view part) noexcept {
-    return part.empty() || !std::ranges::search(text, part, {}, ascii_lower, ascii_lower).empty();
-}
-
-bool iless(std::string_view a, std::string_view b) noexcept {
-    return std::ranges::lexicographical_compare(a, b, {}, ascii_lower, ascii_lower);
-}
+// Text helpers.
 
 bool is_space(char c) noexcept {
     return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f';
@@ -143,7 +128,7 @@ SecureString ask(Console& console, std::string_view prompt, bool secret) {
 bool ask_yes(Console& console, std::string_view prompt) {
     const SecureString answer = ask(console, prompt, false);
     const std::string_view text = trim(answer.view());
-    return iequals(text, "y") || iequals(text, "yes");
+    return equals_ignoring_case(text, "y") || equals_ignoring_case(text, "yes");
 }
 
 SecureBuffer to_buffer(const SecureString& text) {
@@ -253,9 +238,9 @@ ItemId find_item(Console& console, const Vault& vault, Args words) {
     (void)for_each_item(console, vault, [&](const ItemRecord& record, Item& item) {
         if (query.size() >= min_id_prefix && record.id.to_string().starts_with(id_query)) {
             by_id.push_back({.id = record.id, .title = std::move(item.title)});
-        } else if (iequals(item.title.view(), query)) {
+        } else if (equals_ignoring_case(item.title.view(), query)) {
             by_title.push_back({.id = record.id, .title = std::move(item.title)});
-        } else if (icontains(item.title.view(), query)) {
+        } else if (contains_ignoring_case(item.title.view(), query)) {
             by_part.push_back({.id = record.id, .title = std::move(item.title)});
         }
     });
@@ -499,11 +484,12 @@ Exit list_command(Context& ctx, Args args) {
     };
     std::vector<Row> rows;
     const bool all_read = for_each_item(ctx.console(), ctx.vault(), [&](const ItemRecord& record, Item& item) {
-        if ((!type || item.type() == *type) && icontains(item.title.view(), query)) {
+        if ((!type || item.type() == *type) && contains_ignoring_case(item.title.view(), query)) {
             rows.push_back({.id = record.id, .type = item.type(), .title = std::move(item.title)});
         }
     });
-    std::ranges::stable_sort(rows, [](const Row& a, const Row& b) { return iless(a.title.view(), b.title.view()); });
+    std::ranges::stable_sort(
+        rows, [](const Row& a, const Row& b) { return less_ignoring_case(a.title.view(), b.title.view()); });
 
     for (const Row& row : rows) {
         std::string prefix = short_id(row.id) + "  ";

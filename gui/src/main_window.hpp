@@ -7,15 +7,15 @@
 #include <filesystem>
 #include <optional>
 
-class QLabel;
 class QStackedWidget;
 
 namespace ck::gui {
 
+class ItemListScreen;
 class UnlockScreen;
 
-// The app window. It shows the unlock screen until a vault is open, then the unlocked page. The open Vault (and so
-// its keys) lives only in vault_; Lock destroys it and goes back to the unlock screen.
+// The app window. It shows the unlock screen until a vault is open, then the item list. The open Vault (and so its
+// keys) lives only in vault_; Lock destroys it, forgets the listed titles and goes back to the unlock screen.
 class MainWindow final : public QMainWindow {
   public:
     explicit MainWindow(std::filesystem::path vault_path, QWidget* parent = nullptr);
@@ -28,8 +28,7 @@ class MainWindow final : public QMainWindow {
 
     QStackedWidget* pages_ = nullptr;
     UnlockScreen* unlock_screen_ = nullptr;
-    QWidget* unlocked_page_ = nullptr;
-    QLabel* summary_ = nullptr;
+    ItemListScreen* item_list_ = nullptr;
 };
 
 } // namespace ck::gui
