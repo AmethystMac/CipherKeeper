@@ -6,6 +6,7 @@
 #include "util/qt_util.hpp"
 
 #include <cipherkeeper/crypto/secure_buffer.hpp>
+#include <cipherkeeper/crypto/secure_string.hpp>
 #include <cipherkeeper/model/item_codec.hpp>
 #include <cipherkeeper/storage/item_index.hpp>
 
@@ -30,9 +31,14 @@ MainWindow::MainWindow(std::filesystem::path vault_path, QWidget* parent)
           pages_,
           ItemEditorPage::Handlers{.save = [this](std::optional<ItemId> id, const Item& item) { save_item(id, item); },
                                    .remove = [this](ItemId id) { delete_item(id); },
-                                   .close = [this] { close_editor(); }})) {
+                                   .close = [this] { close_editor(); },
+                                   .copy =
+                                       [this](const SecureString& secret) {
+                                           clipboard_.copy(secret);
+                                           return SecretClipboard::timeout;
+                                       }})) {
     setWindowTitle(QStringLiteral("CipherKeeper"));
-    resize(560, 480);
+    resize(640, 480);
     setCentralWidget(pages_);
     pages_->addWidget(unlock_page_);
     pages_->addWidget(item_list_page_);
@@ -50,6 +56,7 @@ void MainWindow::show_unlocked(Vault vault) {
 
 void MainWindow::lock() {
     vault_.reset(); // destroys the Vault, which wipes the Local Vault Key
+    clipboard_.clear_now();
     item_editor_page_->clear();
     item_list_page_->clear();
     unlock_page_->reset();

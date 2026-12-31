@@ -16,8 +16,8 @@
 
 namespace ck::gui {
 
-CustomFieldsEditor::CustomFieldsEditor(const std::vector<CustomField>& saved, QWidget* parent)
-    : QWidget(parent), rows_layout_(make_child<QVBoxLayout>(this)) {
+CustomFieldsEditor::CustomFieldsEditor(const std::vector<CustomField>& saved, CopySecret copy_secret, QWidget* parent)
+    : QWidget(parent), copy_secret_(std::move(copy_secret)), rows_layout_(make_child<QVBoxLayout>(this)) {
     rows_layout_->setContentsMargins(0, 0, 0, 0);
     auto* add_button = make_child<QPushButton>(this, tr("Add custom field"));
     rows_layout_->addWidget(add_button, 0, Qt::AlignLeft);
@@ -39,7 +39,7 @@ CustomFieldsEditor::Row& CustomFieldsEditor::add_row(CustomField saved) {
 
     Row row{.widget = widget,
             .name = make_child<QLineEdit>(widget),
-            .value = make_child<SecretField>(widget, saved.value.clone()),
+            .value = make_child<SecretField>(widget, saved.value.clone(), copy_secret_),
             .hidden = make_child<QCheckBox>(widget, tr("Hidden")),
             .saved = std::move(saved)};
     row.name->setPlaceholderText(tr("Name"));
@@ -49,8 +49,8 @@ CustomFieldsEditor::Row& CustomFieldsEditor::add_row(CustomField saved) {
     row.hidden->setToolTip(tr("Mask this value like a password"));
     auto* remove_button = make_child<QPushButton>(widget, tr("Remove"));
 
-    layout->addWidget(row.name, 2);
-    layout->addWidget(row.value, 3);
+    layout->addWidget(row.name, 1);
+    layout->addWidget(row.value, 3); // its share includes the Show and Copy buttons
     layout->addWidget(row.hidden);
     layout->addWidget(remove_button);
 

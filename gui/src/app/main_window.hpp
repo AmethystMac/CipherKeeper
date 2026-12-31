@@ -1,5 +1,7 @@
 #pragma once
 
+#include "services/secret_clipboard.hpp"
+
 #include <cipherkeeper/model/item.hpp>
 #include <cipherkeeper/model/item_id.hpp>
 #include <cipherkeeper/storage/vault.hpp>
@@ -20,7 +22,8 @@ class UnlockPage;
 
 // The app window. It shows the unlock page until a vault is open, then the item list and, for one item at a time, the
 // editor. The open Vault (and so its keys) lives only in vault_, so every read and write of an item happens here. Lock
-// destroys it, forgets the listed titles and any open item, and goes back to the unlock page.
+// destroys it, forgets the listed titles and any open item, clears a copied secret from the clipboard, and goes back to
+// the unlock page. Closing the window clears a copied secret too.
 class MainWindow final : public QMainWindow {
   public:
     explicit MainWindow(std::filesystem::path vault_path, QWidget* parent = nullptr);
@@ -46,6 +49,7 @@ class MainWindow final : public QMainWindow {
     [[nodiscard]] Vault& vault();
 
     std::optional<Vault> vault_;
+    SecretClipboard clipboard_;
 
     QStackedWidget* pages_ = nullptr;
     UnlockPage* unlock_page_ = nullptr;

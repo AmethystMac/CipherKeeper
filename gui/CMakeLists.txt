@@ -4,6 +4,7 @@ qt_standard_project_setup()
 qt_add_executable(cipherkeeper_gui WIN32
     src/app/main_window.cpp
     src/app/main_window.hpp
+    src/components/controls/copy_secret.hpp
     src/components/controls/message_label.cpp
     src/components/controls/message_label.hpp
     src/components/controls/password_field.cpp
@@ -23,6 +24,10 @@ qt_add_executable(cipherkeeper_gui WIN32
     src/pages/item_list_page.hpp
     src/pages/unlock_page.cpp
     src/pages/unlock_page.hpp
+    src/services/clipboard_guard.cpp
+    src/services/clipboard_guard.hpp
+    src/services/secret_clipboard.cpp
+    src/services/secret_clipboard.hpp
     src/styles/colors.hpp
     src/util/item_type_label.hpp
     src/util/qt_util.hpp

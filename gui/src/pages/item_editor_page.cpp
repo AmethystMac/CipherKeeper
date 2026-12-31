@@ -20,7 +20,9 @@
 #include <QTimer>
 #include <QVBoxLayout>
 
+#include <chrono>
 #include <exception>
+#include <functional>
 #include <memory>
 #include <utility>
 
@@ -104,7 +106,8 @@ void ItemEditorPage::clear() {
 
 void ItemEditorPage::show_form(Item item, const QString& heading) {
     clear();
-    form_ = make_child<ItemForm>(scroll_, std::move(item));
+    form_ = make_child<ItemForm>(scroll_, std::move(item),
+                                 [this](const std::function<SecureString()>& read) { return copy(read); });
     scroll_->setWidget(form_);
     heading_->setText(heading);
     form_->setFocus();
@@ -154,6 +157,17 @@ void ItemEditorPage::remove() {
         status_->set_error(describe(e));
     } catch (const std::exception&) {
         status_->set_error(tr("Something went wrong. The item was not deleted."));
+    }
+}
+
+bool ItemEditorPage::copy(const std::function<SecureString()>& read) {
+    try {
+        const std::chrono::seconds stays = handlers_.copy(read());
+        status_->set_info(tr("Copied. The clipboard will be cleared in %1 seconds.").arg(stays.count()));
+        return true;
+    } catch (const std::exception&) {
+        status_->set_error(tr("Couldn't copy to the clipboard. Try again."));
+        return false;
     }
 }
 

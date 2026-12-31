@@ -1,5 +1,7 @@
 #pragma once
 
+#include "components/controls/copy_secret.hpp"
+
 #include <cipherkeeper/crypto/secure_string.hpp>
 #include <cipherkeeper/model/item.hpp>
 #include <cipherkeeper/model/item_fields.hpp>
@@ -22,7 +24,8 @@ class CustomFieldsEditor;
 // unusual text (line breaks, no-break spaces, tags that contain a comma) just by showing it.
 class ItemForm final : public QWidget {
   public:
-    explicit ItemForm(Item item, QWidget* parent = nullptr);
+    // Secret fields are copied with `copy_secret`.
+    explicit ItemForm(Item item, CopySecret copy_secret, QWidget* parent = nullptr);
 
     [[nodiscard]] ItemType type() const noexcept { return item_.type(); }
     // True if the user changed anything since the form was made.
@@ -45,7 +48,8 @@ class ItemForm final : public QWidget {
     [[nodiscard]] Input make_input(const Field& field);
 
     // In this order, so the boxes are created, and Tab visits them, from top to bottom.
-    Item item_;                 // as it was opened
+    Item item_; // as it was opened
+    CopySecret copy_secret_;
     std::vector<Input> inputs_; // in the order of fields_of()
     CustomFieldsEditor* custom_fields_ = nullptr;
 };

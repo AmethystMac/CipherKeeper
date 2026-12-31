@@ -15,9 +15,9 @@
 
 namespace ck::gui {
 
-ItemForm::ItemForm(Item item, QWidget* parent)
-    : QWidget(parent), item_(std::move(item)), inputs_(make_inputs()),
-      custom_fields_(make_child<CustomFieldsEditor>(this, item_.custom_fields)) {
+ItemForm::ItemForm(Item item, CopySecret copy_secret, QWidget* parent)
+    : QWidget(parent), item_(std::move(item)), copy_secret_(std::move(copy_secret)), inputs_(make_inputs()),
+      custom_fields_(make_child<CustomFieldsEditor>(this, item_.custom_fields, copy_secret_)) {
     auto* layout = make_child<QFormLayout>(this);
     layout->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
     const std::vector<Field> fields = fields_of(item_);
@@ -38,7 +38,7 @@ std::vector<ItemForm::Input> ItemForm::make_inputs() {
 
 ItemForm::Input ItemForm::make_input(const Field& field) {
     if (field.secret) {
-        auto* box = make_child<SecretField>(this, field.text->clone());
+        auto* box = make_child<SecretField>(this, field.text->clone(), copy_secret_);
         return {.widget = box, .changed = [box] { return box->changed(); }, .text = [box] { return box->value(); }};
     }
     if (field.kind == FieldKind::long_text) {

@@ -1,10 +1,12 @@
 #pragma once
 
+#include <cipherkeeper/crypto/secure_string.hpp>
 #include <cipherkeeper/model/item.hpp>
 #include <cipherkeeper/model/item_id.hpp>
 
 #include <QWidget>
 
+#include <chrono>
 #include <functional>
 #include <optional>
 
@@ -27,6 +29,8 @@ class ItemEditorPage final : public QWidget {
         std::function<void(ItemId id)> remove;
         // The user cancelled, and agreed to lose any changes.
         std::function<void()> close;
+        // Puts a secret on the clipboard. Returns how long it stays there.
+        std::function<std::chrono::seconds(const SecureString& secret)> copy;
     };
 
     explicit ItemEditorPage(Handlers handlers, QWidget* parent = nullptr);
@@ -46,6 +50,8 @@ class ItemEditorPage final : public QWidget {
     void scroll_to_focus();
     void save();
     void remove();
+    // Copies what `read` returns and says so, or shows an error and returns false. Never throws.
+    bool copy(const std::function<SecureString()>& read);
 
     Handlers handlers_;
     std::optional<ItemId> id_; // empty while adding
