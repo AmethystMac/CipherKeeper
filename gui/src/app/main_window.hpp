@@ -1,5 +1,6 @@
 #pragma once
 
+#include "services/auto_lock.hpp"
 #include "services/secret_clipboard.hpp"
 
 #include <cipherkeeper/model/item.hpp>
@@ -7,6 +8,7 @@
 #include <cipherkeeper/storage/vault.hpp>
 
 #include <QMainWindow>
+#include <QString>
 
 #include <filesystem>
 #include <optional>
@@ -24,6 +26,10 @@ class UnlockPage;
 // editor. The open Vault (and so its keys) lives only in vault_, so every read and write of an item happens here. Lock
 // destroys it, forgets the listed titles and any open item, clears a copied secret from the clipboard, and goes back to
 // the unlock page. Closing the window clears a copied secret too.
+//
+// AutoLock locks the same way when the app is idle, the computer is locked or it goes to sleep. That can happen while a
+// menu or question is open, so locking closes those first, and nothing that arrives afterwards may leave the unlock
+// page.
 class MainWindow final : public QMainWindow {
   public:
     explicit MainWindow(std::filesystem::path vault_path, QWidget* parent = nullptr);
@@ -34,7 +40,10 @@ class MainWindow final : public QMainWindow {
 
   private:
     void show_unlocked(Vault vault);
-    void lock();
+    // `message` tells the user why, on the unlock page.
+    void lock(const QString& message = {});
+    // Locks without asking about unsaved changes, which are lost.
+    void lock_automatically(AutoLock::Reason reason);
 
     void add_item(ItemType type);
     void open_item(const ItemId& id);
@@ -50,6 +59,7 @@ class MainWindow final : public QMainWindow {
 
     std::optional<Vault> vault_;
     SecretClipboard clipboard_;
+    AutoLock auto_lock_; // runs while vault_ is set
 
     QStackedWidget* pages_ = nullptr;
     UnlockPage* unlock_page_ = nullptr;

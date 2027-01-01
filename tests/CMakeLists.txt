@@ -6,6 +6,7 @@ add_executable(cipherkeeper_tests
     clipboard_guard_test.cpp
     core_test.cpp
     crypto_test.cpp
+    idle_timer_test.cpp
     item_fields_test.cpp
     item_id_test.cpp
     item_index_test.cpp
@@ -18,6 +19,7 @@ add_executable(cipherkeeper_tests
     vault_test.cpp
     # App code that uses no Qt, so it's tested in every preset, also those that don't build the app.
     ${PROJECT_SOURCE_DIR}/gui/src/services/clipboard_guard.cpp
+    ${PROJECT_SOURCE_DIR}/gui/src/services/idle_timer.cpp
 )
 # core/src holds private headers the tests need: crypto/crypto_internal.hpp for known-answer tests, and
 # storage/sqlite.hpp so vault tests can tamper with files directly. gui/src is for the Qt-free app code above.

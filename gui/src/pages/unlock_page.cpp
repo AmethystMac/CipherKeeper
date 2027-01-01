@@ -113,10 +113,11 @@ UnlockPage::UnlockPage(std::filesystem::path vault_path, UnlockedHandler on_unlo
     update_mode();
 }
 
-void UnlockPage::reset() {
+void UnlockPage::reset(const QString& message) {
     password_->clear();
     confirm_->clear();
     update_mode();
+    status_->set_info(message);
 }
 
 void UnlockPage::update_mode() {

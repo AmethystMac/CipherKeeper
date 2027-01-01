@@ -2,6 +2,7 @@
 
 #include <cipherkeeper/storage/vault.hpp>
 
+#include <QString>
 #include <QWidget>
 
 #include <filesystem>
@@ -27,8 +28,9 @@ class UnlockPage final : public QWidget {
     // `on_unlocked` receives the open vault after a successful unlock or create.
     UnlockPage(std::filesystem::path vault_path, UnlockedHandler on_unlocked, QWidget* parent = nullptr);
 
-    // Empties the form and re-checks whether the vault file exists. Called when the vault is locked again.
-    void reset();
+    // Empties the form and re-checks whether the vault file exists. Called when the vault is locked again. `message` is
+    // shown until the next try, e.g. why it was locked.
+    void reset(const QString& message = {});
 
   private:
     void update_mode();

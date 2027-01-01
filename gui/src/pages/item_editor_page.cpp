@@ -120,8 +120,12 @@ void ItemEditorPage::scroll_to_focus() {
     }
 }
 
+bool ItemEditorPage::has_unsaved_changes() const {
+    return form_ != nullptr && form_->changed();
+}
+
 bool ItemEditorPage::confirm_discard() {
-    if (form_ == nullptr || !form_->changed()) {
+    if (!has_unsaved_changes()) {
         return true;
     }
     return QMessageBox::question(this, tr("Unsaved changes"), tr("Discard your changes to this item?"),

@@ -24,8 +24,13 @@ qt_add_executable(cipherkeeper_gui WIN32
     src/pages/item_list_page.hpp
     src/pages/unlock_page.cpp
     src/pages/unlock_page.hpp
+    src/services/auto_lock.cpp
+    src/services/auto_lock.hpp
     src/services/clipboard_guard.cpp
     src/services/clipboard_guard.hpp
+    src/services/idle_timer.cpp
+    src/services/idle_timer.hpp
+    src/services/os_lock_watcher.hpp
     src/services/secret_clipboard.cpp
     src/services/secret_clipboard.hpp
     src/styles/colors.hpp
@@ -35,6 +40,21 @@ qt_add_executable(cipherkeeper_gui WIN32
 set_target_properties(cipherkeeper_gui PROPERTIES OUTPUT_NAME CipherKeeper)
 target_include_directories(cipherkeeper_gui PRIVATE src)
 target_link_libraries(cipherkeeper_gui PRIVATE cipherkeeper::core Qt6::Widgets ck_options)
+
+# Each system has its own way to tell apps that the computer was locked or is going to sleep.
+if(WIN32)
+    target_sources(cipherkeeper_gui PRIVATE src/services/os_lock_watcher/os_lock_watcher_win.cpp)
+    target_link_libraries(cipherkeeper_gui PRIVATE wtsapi32)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_sources(cipherkeeper_gui PRIVATE
+        src/services/os_lock_watcher/os_lock_watcher_linux.cpp
+        src/services/os_lock_watcher/os_lock_watcher_linux.hpp
+    )
+    target_link_libraries(cipherkeeper_gui PRIVATE Qt6::DBus)
+else()
+    target_sources(cipherkeeper_gui PRIVATE src/services/os_lock_watcher/os_lock_watcher_none.cpp)
+endif()
 
 # vcpkg copies the DLLs the app links to, but not the plugins Qt loads at run time. Without the platform plugin next to
 # the .exe the app can't start, and without the style plugin it loses the native Windows look.

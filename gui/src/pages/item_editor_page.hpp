@@ -42,6 +42,7 @@ class ItemEditorPage final : public QWidget {
     // Drops the item and everything typed. Called on leaving the page and when the vault is locked.
     void clear();
 
+    [[nodiscard]] bool has_unsaved_changes() const;
     // Asks before unsaved changes are lost. True if there are none or the user agreed.
     [[nodiscard]] bool confirm_discard();
 

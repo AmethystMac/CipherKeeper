@@ -6,8 +6,8 @@ Keep a password on this device alone, or sync it end-to-end encrypted across all
 else can read it, not even the server.
 
 > Early development (Phase 2 in progress). The `ck` command-line tool works on a local vault. The desktop app can
-> create and unlock a vault, and list, search, add, edit and delete its items, and copy secrets. Don't store real
-> passwords in it.
+> create and unlock a vault, list, search, add, edit and delete its items, copy secrets, and lock itself when you're
+> away. Don't store real passwords in it.
 
 ## How your passwords are protected
 
@@ -258,6 +258,11 @@ Build with the `gui-debug` preset and run `build/gui-debug/gui/CipherKeeper` (`C
 - **Delete** asks first, and so does **Cancel** or closing the window if you have unsaved changes. If `ck` changes an
   item while it's open in the app, the last save wins.
 - **Lock** closes the vault and forgets its keys and the listed titles.
+- **It also locks by itself** after 5 minutes without a key press, click, scroll or mouse move in the app (using other
+  programs doesn't count), when you lock the computer, and when the computer goes to sleep. Changes you haven't saved
+  are lost, and the unlock screen says so. On Linux, locking with the computer needs a lock screen that announces itself
+  (GNOME and KDE do) or `loginctl lock-session`. If the computer falls asleep before the app has locked, it locks on
+  waking.
 - The password boxes are emptied after every try, right or wrong, and what you typed is moved into locked memory
   straight away. A vault created in the app opens with `ck`, and the other way round.
 
